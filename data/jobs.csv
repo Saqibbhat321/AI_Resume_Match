@@ -1,0 +1,11 @@
+title,company,location,skills,description
+Junior Python Developer,Brightwave,Remote,"python, fastapi, sql, git, rest api","Build and maintain backend services in Python and FastAPI. Work with SQL databases and REST APIs."
+Machine Learning Engineer,NeuraLabs,Bangalore,"python, machine learning, pytorch, numpy, pandas","Train and deploy ML models. Strong Python, PyTorch, and data wrangling with pandas and numpy."
+Backend Engineer,CloudForge,Hyderabad,"java, sql, docker, kubernetes, rest api","Design scalable backend systems in Java. Containerize with Docker and Kubernetes."
+Data Scientist,InsightIQ,Remote,"python, machine learning, scikit-learn, sql, pandas","Analyze data and build predictive models with scikit-learn. Strong SQL and pandas skills."
+Frontend Developer,PixelPeak,Pune,"javascript, typescript, react, node, git","Build modern UIs with React and TypeScript. Familiarity with Node and Git workflows."
+NLP Engineer,LinguaAI,Remote,"python, nlp, llm, pytorch, faiss","Build NLP and LLM-powered features. Experience with PyTorch and vector search (FAISS)."
+DevOps Engineer,ScaleOps,Chennai,"docker, kubernetes, aws, git, python","Manage CI/CD and cloud infra on AWS. Strong Docker, Kubernetes, and scripting in Python."
+Full Stack Developer,Stackline,Remote,"python, django, react, postgresql, docker","Work across the stack with Django and React. Use PostgreSQL and Docker for delivery."
+AI Research Intern,DeepMindful,Remote,"python, deep learning, pytorch, machine learning, nlp","Assist research on deep learning and NLP. Implement experiments in PyTorch."
+Database Engineer,DataCore,Mumbai,"sql, postgresql, mongodb, python, aws","Design and optimize relational and NoSQL databases. PostgreSQL, MongoDB, and AWS experience."

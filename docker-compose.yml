@@ -1,0 +1,30 @@
+# One-command local run:  docker compose up --build
+# Builds the image, seeds the database + FAISS index, and serves the API on
+# http://localhost:8080  (UI at /ui/, docs at /docs).
+# Host port 8080 is used to avoid clashing with other local containers; the
+# app still listens on 8000 INSIDE the container.
+services:
+  api:
+    build: .
+    ports:
+      - "8080:8000"
+    # Load all settings (including your Groq/OpenAI key) from the local .env.
+    # The .env is NOT baked into the image — it is injected at run time.
+    env_file:
+      - .env
+    # Override the DB + index paths to the non-root user's writable home dir
+    # (the /code app dir is owned by root, so SQLite can't create files there).
+    # These take precedence over values in .env.
+    environment:
+      DATABASE_URL: "sqlite:////home/appuser/app.db"
+      FAISS_INDEX_PATH: "/home/appuser/jobs.index"
+    volumes:
+      # Persist the sample data + built FAISS index on the host.
+      - ./data:/code/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3

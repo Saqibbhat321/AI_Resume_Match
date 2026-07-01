@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume &amp; Job Match Assistant</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --accent:#38bdf8; --text:#e2e8f0; --muted:#94a3b8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height:1.5; }
+    header { padding: 24px; border-bottom:1px solid #334155; }
+    h1 { margin:0; font-size:20px; }
+    .sub { color: var(--muted); font-size:14px; margin-top:4px; }
+    main { max-width: 880px; margin:0 auto; padding:24px; display:grid; gap:20px; }
+    .card { background: var(--card); border:1px solid #334155; border-radius:12px; padding:18px; }
+    .card h2 { margin:0 0 12px; font-size:16px; }
+    label { display:block; font-size:13px; color: var(--muted); margin:8px 0 4px; }
+    textarea, input { width:100%; background:#0b1220; color:var(--text); border:1px solid #334155;
+      border-radius:8px; padding:10px; font-size:14px; font-family:inherit; }
+    textarea { min-height:90px; resize:vertical; }
+    button { margin-top:12px; background: var(--accent); color:#08263a; border:none; border-radius:8px;
+      padding:10px 16px; font-weight:600; cursor:pointer; font-size:14px; }
+    button:hover { opacity:.9; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; }
+    .row > div { flex:1; min-width:160px; }
+    pre { background:#0b1220; border:1px solid #334155; border-radius:8px; padding:12px;
+      overflow:auto; font-size:13px; white-space:pre-wrap; }
+    .pill { display:inline-block; background:#0b1220; border:1px solid #334155; border-radius:999px;
+      padding:3px 10px; font-size:12px; margin:2px; }
+    .score { font-size:28px; font-weight:700; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AI Resume &amp; Job Match Assistant</h1>
+    <div class="sub">Semantic job search · skill extraction · resume match report</div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1 · Upload your resume (PDF / DOCX / TXT)</h2>
+      <label for="resumeFile">Choose a file — it fills the boxes below automatically</label>
+      <input id="resumeFile" type="file" accept=".pdf,.docx,.txt" />
+      <button onclick="uploadResume()">Upload &amp; read</button>
+      <div id="uploadOut"></div>
+    </section>
+
+    <section class="card">
+      <h2>2 · Semantic job search</h2>
+      <label for="q">Describe what you're looking for</label>
+      <input id="q" placeholder="e.g. machine learning with pytorch" />
+      <div class="row">
+        <div>
+          <label for="topk">Results</label>
+          <input id="topk" type="number" value="3" min="1" max="20" />
+        </div>
+        <button onclick="search()">Search</button>
+      </div>
+      <div id="searchOut"></div>
+    </section>
+
+    <section class="card">
+      <h2>3 · Extract skills from resume text</h2>
+      <label for="skillText">Paste resume text (or upload above)</label>
+      <textarea id="skillText" placeholder="Paste your resume text here, or upload a file in section 1..."></textarea>
+      <button onclick="extractSkills()">Extract skills</button>
+      <div id="skillOut"></div>
+    </section>
+
+    <section class="card">
+      <h2>4 · Match report for a job</h2>
+      <div class="row">
+        <div>
+          <label for="jobId">Job ID (see search results)</label>
+          <input id="jobId" type="number" placeholder="e.g. 2" min="1" />
+        </div>
+      </div>
+      <label for="matchText">Resume text (or upload above)</label>
+      <textarea id="matchText" placeholder="Paste your resume text here, or upload a file in section 1..."></textarea>
+      <button onclick="match()">Get match report</button>
+      <div id="matchOut"></div>
+    </section>
+  </main>
+
+  <script>
+    const api = (path, body) => fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(r => r.json().then(d => ({ ok: r.ok, status: r.status, data: d })));
+
+    const pills = (arr) => arr.length
+      ? arr.map(s => `<span class="pill">${s}</span>`).join("")
+      : '<span class="pill">none</span>';
+
+    async function uploadResume() {
+      const out = document.getElementById("uploadOut");
+      const input = document.getElementById("resumeFile");
+      if (!input.files.length) { out.innerHTML = "Please choose a file first."; return; }
+
+      out.innerHTML = "Reading your resume…";
+      const form = new FormData();
+      form.append("file", input.files[0]);
+
+      const r = await fetch("/resume/parse", { method: "POST", body: form });
+      const data = await r.json();
+      if (!r.ok) { out.innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`; return; }
+
+      // Fill the resume-text boxes below so search/skills/match use your resume.
+      document.getElementById("skillText").value = data.text;
+      document.getElementById("matchText").value = data.text;
+
+      out.innerHTML = `<div style="margin-top:10px">Loaded your resume (${data.text.length} characters).
+        Skills found:</div><div style="margin-top:6px">${pills(data.skills)}</div>
+        <div style="margin-top:6px" class="sub">The boxes below are now filled with your resume text.</div>`;
+    }
+
+    async function search() {
+      const out = document.getElementById("searchOut");
+      const query = document.getElementById("q").value.trim();
+      if (!query) { out.innerHTML = "Please type what you're looking for."; return; }
+
+      out.innerHTML = "Searching…";
+      const res = await api("/search", {
+        query: query,
+        top_k: Number(document.getElementById("topk").value || 3),
+        min_score: 0.25,  // hide weak/irrelevant matches
+      });
+      if (!res.ok) { out.innerHTML = `<pre>${JSON.stringify(res.data, null, 2)}</pre>`; return; }
+
+      if (!res.data.results.length) {
+        out.innerHTML = `<div style="margin-top:10px" class="sub">No strongly matching jobs found for
+          "${query}". Try a query about a tech role (e.g. "python backend" or "data science").</div>`;
+        return;
+      }
+      out.innerHTML = res.data.results.map(r =>
+        `<div style="margin-top:10px"><b>#${r.job.id} · ${r.job.title}</b> — ${r.job.company}
+         <span class="pill">score ${r.score}</span><br>${pills(r.job.skills)}</div>`
+      ).join("");
+    }
+
+    async function extractSkills() {
+      const out = document.getElementById("skillOut");
+      const text = document.getElementById("skillText").value.trim();
+      if (!text) { out.innerHTML = "Paste resume text first, or upload a file in section 1."; return; }
+
+      out.innerHTML = "Working…";
+      const res = await api("/resume/skills", { text: text });
+      out.innerHTML = res.ok ? `<div style="margin-top:10px">${pills(res.data.skills)}</div>`
+        : `<pre>${JSON.stringify(res.data, null, 2)}</pre>`;
+    }
+
+    async function match() {
+      const out = document.getElementById("matchOut");
+      const resumeText = document.getElementById("matchText").value.trim();
+      const jobId = Number(document.getElementById("jobId").value);
+      if (!resumeText) { out.innerHTML = "Add your resume text first (or upload in section 1)."; return; }
+      if (!jobId) { out.innerHTML = "Enter a Job ID from the search results above."; return; }
+
+      out.innerHTML = "Working…";
+      const res = await api("/match", { resume_text: resumeText, job_id: jobId });
+      if (!res.ok) { out.innerHTML = `<pre>${JSON.stringify(res.data, null, 2)}</pre>`; return; }
+      const d = res.data;
+      out.innerHTML = `
+        <div style="margin-top:12px"><span class="score">${d.match_score}%</span> match for
+        <b>${d.job.title}</b></div>
+        <div style="margin-top:8px"><label>Matched</label>${pills(d.matched_skills)}</div>
+        <div style="margin-top:8px"><label>Missing</label>${pills(d.missing_skills)}</div>
+        <div style="margin-top:8px"><label>Suggestions (${d.suggestions_source})</label>
+          <ul>${d.suggestions.map(s => `<li>${s}</li>`).join("")}</ul></div>`;
+    }
+  </script>
+</body>
+</html>

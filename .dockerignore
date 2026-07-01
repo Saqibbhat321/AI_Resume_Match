@@ -1,0 +1,20 @@
+# Keep secrets, local artifacts, and bulk out of the build context / image.
+.env
+venv/
+.venv/
+
+__pycache__/
+*.pyc
+
+.git/
+.gitignore
+
+*.db
+*.db-journal
+data/*.index
+data/*.index.ids.npy
+
+.vscode/
+.idea/
+.DS_Store
+README.md

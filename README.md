@@ -117,24 +117,3 @@ docker build -t ai-resume-match .
 docker run -p 8000:8000 ai-resume-match
 ```
 
-## Interview prep — be ready to explain these
-
-- **Why embeddings + FAISS instead of keyword search?** Embeddings map text to
-  vectors so that similar *meanings* sit close together; FAISS finds nearest
-  vectors fast. So "ML with pytorch" can match a job titled "Deep Learning
-  Engineer" even with no shared keywords.
-- **What is the embedding model doing?** `all-MiniLM-L6-v2` turns a sentence into
-  a 384-dim vector capturing its meaning. I encode each job once and store the
-  vectors in the index.
-- **How does the match score work?** It's the percentage of a job's required
-  skills found in the resume (`matched / required * 100`).
-- **Why a service layer + dependency injection?** Routes stay thin; business
-  logic lives in services, and I can swap the database URL from SQLite to
-  Postgres without touching that logic.
-- **Why does the LLM feature have a fallback?** External APIs can be missing or
-  fail; the endpoint should still return something useful and never 500. The
-  response says which path produced the suggestions.
-- **How would you scale this?** Swap SQLite for Postgres (one URL change),
-  persist the FAISS index (already done), and move embedding/indexing to a
-  background job for large catalogs.
-```
